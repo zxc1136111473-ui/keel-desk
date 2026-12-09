@@ -18,7 +18,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// desktop-plugins/dsh-manager/src/client.tsx
+// src/client.tsx
 var client_exports = {};
 __export(client_exports, {
   apply: () => apply,
@@ -29,10 +29,10 @@ module.exports = __toCommonJS(client_exports);
 var import_react = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
-// desktop-plugins/dsh-manager/src/client.css
+// src/client.css
 var client_default = "/* \u684C\u9762\u7BA1\u7406\u9875\u6837\u5F0F\u3002\n   \u53EA\u4F7F\u7528 ui-theme \u771F\u5B9E\u5B9A\u4E49\u7684 --dsw-* \u8BED\u4E49\u4EE4\u724C\uFF1A\u6DF1\u6D45\u4E3B\u9898\u5207\u6362\u65F6\u81EA\u52A8\u7FFB\u8F6C\uFF0C\n   \u4E0D\u51FA\u73B0\u4EFB\u4F55\u5B57\u9762\u8272\u503C\u3002\u547D\u540D\u7EDF\u4E00\u52A0 dsm- \u524D\u7F00\uFF0C\u907F\u514D\u4E0E\u5BBF\u4E3B\u6837\u5F0F\u76F8\u649E\u3002 */\n\n.dsm-root {\n  display: flex;\n  height: 100%;\n  flex-direction: column;\n  gap: 20px;\n  padding: 4px 2px;\n}\n\n.dsm-head h2 {\n  margin: 0 0 6px;\n  color: var(--dsw-alias-label-primary);\n  font-size: 18px;\n  font-weight: 650;\n  letter-spacing: -.01em;\n}\n\n.dsm-head p {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 13px;\n  line-height: 1.6;\n}\n\n.dsm-list {\n  display: grid;\n  gap: 10px;\n}\n\n/* \u63D2\u4EF6\u5361\u7247\uFF1A\u4E0E\u8BBE\u7F6E\u9762\u677F\u5176\u5B83\u533A\u5757\u540C\u4E00\u5957\u5706\u89D2\u4E0E\u63CF\u8FB9\u8282\u594F\u3002 */\n.dsm-card {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 14px 16px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 12px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.dsm-card-main {\n  display: flex;\n  min-width: 0;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.dsm-card-title {\n  color: var(--dsw-alias-label-primary);\n  font-size: 14px;\n  font-weight: 600;\n}\n\n.dsm-card-id {\n  margin-left: 6px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  font-weight: 400;\n}\n\n/* \u72B6\u6001\u884C\u7528 StateDot \u7EC4\u4EF6\u8868\u8FBE\u8BED\u4E49\u8272\uFF0C\u4E0D\u7528\u5F69\u8272\u6587\u5B57\u3001\u66F4\u4E0D\u7528\u8868\u60C5\u3002 */\n.dsm-state {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n}\n\n.dsm-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.dsm-action-group {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.dsm-action-group + .dsm-action-group {\n  padding-left: 12px;\n  border-left: 1px solid var(--dsw-alias-border-l1);\n}\n\n@media (max-width: 560px) {\n  .dsm-action-group + .dsm-action-group {\n    padding-left: 0;\n    border-left: 0;\n  }\n}\n\n.dsm-logs {\n  display: flex;\n  min-height: 0;\n  flex: 1;\n  flex-direction: column;\n  gap: 8px;\n}\n\n/* \u5B89\u88C5/\u542F\u52A8\u8FDB\u5EA6\u6761\uFF1A\u767E\u5206\u6BD4 + \u6B65\u9AA4 + \u9884\u8BA1\u8017\u65F6\u3002 */\n.dsm-progress {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.dsm-progress-bar {\n  height: 8px;\n  overflow: hidden;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.dsm-progress-fill {\n  height: 100%;\n  border-radius: 999px;\n  background: var(--dsw-alias-accent, var(--dsw-alias-label-primary));\n  transition: width 0.4s ease;\n}\n\n.dsm-progress-meta {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n}\n\n.dsm-progress-label {\n  min-width: 0;\n  flex: 1;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.dsm-progress-pct {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.dsm-progress-eta {\n  white-space: nowrap;\n}\n\n.dsm-logs-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  font-weight: 560;\n}\n\n.dsm-logs-running {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  font-weight: 400;\n}\n\n.dsm-terminal {\n  min-height: 200px;\n  flex: 1;\n}\n\n.dsm-apply-row {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n\n/* \u63D0\u793A\u533A\uFF1A\u9760\u7559\u767D\u4E0E\u5C42\u6B21\u533A\u5206\uFF0C\u4E0D\u753B\u5DE6\u4FA7\u7AD6\u7EBF\u3002 */\n.dsm-note {\n  margin: 0;\n  padding: 11px 13px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-2);\n  font-size: 12px;\n  line-height: 1.65;\n}\n\n/* \u91CD\u542F\u63D0\u793A\uFF1A\u6587\u6848\u4E0E\u6309\u94AE\u540C\u884C\uFF0C\u6309\u94AE\u4FDD\u6301\u666E\u901A\u5C3A\u5BF8\u9760\u53F3\uFF0C\u4E0D\u5360\u6EE1\u5BBD\u5EA6\u3002 */\n.dsm-apply-note {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n\n.dsm-apply-note > span {\n  min-width: 0;\n}\n\n.dsm-apply-note :global(button) {\n  flex: none;\n  white-space: nowrap;\n}\n\n.dsm-empty {\n  padding: 40px 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 13px;\n  text-align: center;\n}\n\n/* ---- \u51B7\u5496\u5561\u4E94\u6A21\u578B\u5DE5\u4F5C\u53F0\uFF1Aprofile \u5361\u7247 ---- */\n.dsm-hub {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n\n.dsm-hub-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n}\n\n.dsm-card-sub {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 1.5;\n}\n\n/* \u51B7\u5496\u5561\u63D2\u4EF6\u7684\u9879\u76EE\u5730\u5740\uFF1A\u4F4E\u8C03\u53EF\u70B9\uFF0Chover \u63D0\u4EAE\u3002 */\n.dsm-card-link {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 1.5;\n  text-decoration: none;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.dsm-card-link:hover {\n  color: var(--dsw-alias-brand-primary);\n  text-decoration: underline;\n}\n\n.dsm-card-patterns {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 1.5;\n}\n\n.dsm-card-side {\n  display: flex;\n  flex: none;\n  flex-direction: column;\n  align-items: flex-end;\n  gap: 8px;\n}\n\n/* Reverify\uFF1A\u6574\u5361\u6539\u6210\u300C\u72B6\u6001 \u2192 \u6E05\u5355 \u2192 \u7F3A\u4EF6\u624D\u51FA\u6309\u94AE\u300D\uFF0C\u907F\u514D\u53F3\u4E0A\u89D2\u6C38\u8FDC\u6302\u7740\u5B89\u88C5\u3002 */\n.dsm-card-stack {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 12px;\n}\n\n.dsm-card-stack .dsm-actions {\n  justify-content: flex-end;\n}\n\n.dsm-cap-list {\n  display: grid;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.dsm-cap {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.dsm-cap-body {\n  display: flex;\n  min-width: 0;\n  flex: 1;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.dsm-cap-name {\n  color: var(--dsw-alias-label-primary);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.dsm-cap-note {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 11px;\n  line-height: 1.4;\n}\n\n.dsm-cap-mark {\n  flex: none;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n}\n\n.dsm-cap-mark[data-on] {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* ---- \u8F93\u5165\u6846\u91CC\u7684\u51B7\u5496\u5561\u7834\u7532\u5F00\u5173\uFF08conversation.input.left\uFF09 ---- */\n.dsm-composer-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  white-space: nowrap;\n}\n\n.dsm-composer-toggle[data-on] {\n  color: var(--dsw-alias-label-primary);\n}\n\n.dsm-toggle-switch {\n  position: relative;\n  box-sizing: border-box;\n  width: 30px;\n  height: 18px;\n  padding: 0;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-3);\n  cursor: pointer;\n  transition: background-color .18s ease, border-color .18s ease;\n  flex: none;\n}\n\n.dsm-toggle-switch:disabled {\n  cursor: default;\n  opacity: .55;\n}\n\n.dsm-composer-toggle[data-on] .dsm-toggle-switch {\n  border-color: var(--dsw-alias-brand-primary);\n  background: var(--dsw-alias-brand-primary);\n}\n\n.dsm-toggle-knob {\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 12px;\n  height: 12px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1);\n  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);\n  transition: transform .18s ease;\n}\n\n.dsm-composer-toggle[data-on] .dsm-toggle-knob {\n  transform: translateX(12px);\n}\n\n.dsm-toggle-label {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-width: 180px;\n  white-space: nowrap;\n}\n\n/* \u300C\u51B7\u5496\u5561\u300D\u53E3\u4EE4\uFF1A\u70B9\u51FB\u590D\u5236\u3002\u56FE\u6807\u63D0\u793A\u53EF\u70B9\uFF0C\u590D\u5236\u6210\u529F\u77ED\u6682\u53D8\u8272\u3002 */\n.dsm-phrase-copy {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  padding: 0 2px;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n  transition: color .15s ease;\n}\n\n.dsm-phrase-copy:hover {\n  color: var(--dsw-alias-label-primary);\n}\n\n.dsm-phrase-copy svg {\n  opacity: .6;\n}\n\n.dsm-phrase-copy:hover svg {\n  opacity: 1;\n}\n\n.dsm-phrase-copy[data-copied] {\n  color: var(--dsw-alias-brand-primary);\n}\n\n.dsm-phrase-copy[data-copied] svg {\n  opacity: 1;\n}\n\n.dsm-copy-toast {\n  position: fixed;\n  top: 18px;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 2147483647;\n  padding: 10px 18px;\n  border-radius: 10px;\n  background: rgba(20, 20, 20, .92);\n  color: #fff;\n  font-size: 13px;\n  line-height: 1.4;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);\n  pointer-events: none;\n}\n\n.dsm-copy-toast-err {\n  background: rgba(180, 40, 40, .94);\n}\n\n.dsm-toggle-error {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  color: var(--dsw-alias-label-primary-foreground);\n  background: var(--dsw-alias-risk-danger);\n  font-size: 10px;\n  font-weight: 700;\n  flex: none;\n}\n\n.dsm-runtime {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n\n.dsm-runtime-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n\n.dsm-plugin-row {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n/* \u5168\u5C40\u9ED8\u8BA4\u5F00\u5173\uFF1A\u9760\u53F3\u4E0E\u72B6\u6001\u6307\u793A\u5206\u5F00\uFF0C\u989C\u8272\u4ECD\u8D70\u8BED\u4E49\u4EE4\u724C\u3002 */\n.dsm-default-toggle {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n  font-size: 12px;\n  user-select: none;\n}\n\n.dsm-default-toggle input {\n  width: 14px;\n  height: 14px;\n  accent-color: var(--dsw-alias-label-primary);\n  cursor: pointer;\n}\n\n.dsm-default-toggle:hover {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u603B\u5F00\u5173\u4E0E\u9010\u6A21\u578B\u8BBE\u7F6E\u7684\u5173\u7CFB\u8BF4\u660E\uFF0C\u7D27\u8DDF\u5728\u72B6\u6001\u884C\u4E0B\u65B9\u3002 */\n.dsm-hub-hint {\n  margin: 0 0 12px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 1.6;\n}\n\n.dsm-mode-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.dsm-mode-chip {\n  padding: 5px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  cursor: pointer;\n}\n\n.dsm-mode-chip:hover {\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n\n/* \u6697\u8272\u4E0B brand-primary \u4F1A\u7FFB\u6210\u6D45\u586B\u5145\uFF0C\u5FC5\u987B\u7528 on-fill \u5B57\u8272\uFF0C\n   \u4E0D\u80FD\u7528 label-on-accent/#fff\uFF08\u53D8\u91CF\u4E0D\u5B58\u5728\uFF0C\u767D\u5E95\u767D\u5B57\uFF09\u3002 */\n.dsm-mode-chip[data-on] {\n  border-color: var(--dsw-alias-button-primary-fill);\n  background: var(--dsw-alias-button-primary-fill);\n  color: var(--dsw-alias-label-primary-foreground);\n  font-weight: 600;\n}\n\n.dsm-mode-chip[data-on]:hover {\n  background: var(--dsw-alias-button-primary-hover);\n  border-color: var(--dsw-alias-button-primary-hover);\n  color: var(--dsw-alias-label-primary-foreground);\n}\n\n.dsm-mode-hint {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 1.5;\n  min-width: 0;\n  flex: 1 1 220px;\n}\n\n.dsm-pentagi-controls {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.dsm-pentagi-controls .dsm-default-toggle {\n  margin-left: 0;\n}\n\n.dsm-pentagi-port {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n}\n\n.dsm-pentagi-port input,\n.dsm-pentagi-port select {\n  width: auto;\n  min-width: 88px;\n  max-width: 240px;\n  padding: 6px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n}\n";
 
-// desktop-plugins/dsh-manager/src/client.tsx
+// src/client.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 var TERMINAL_LABELS = {
   signal: (signal) => `\u4FE1\u53F7 ${signal}`,
@@ -1419,6 +1419,94 @@ function ManagerSection() {
     ] })
   ] });
 }
+function ArtexSection() {
+  const [status, setStatus] = (0, import_react.useState)(null);
+  const [busy, setBusy] = (0, import_react.useState)(false);
+  const [error, setError] = (0, import_react.useState)(null);
+  const refresh = (0, import_react.useCallback)(async () => {
+    try {
+      const res = await fetch("/api/desktop-manager/artex-status");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setStatus(await res.json());
+      setError(null);
+    } catch (e) {
+      setError(e?.message ?? "failed");
+    }
+  }, []);
+  (0, import_react.useEffect)(() => {
+    void refresh();
+  }, [refresh]);
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/desktop-manager/artex-toggle", { method: "POST" });
+      if (!res.ok) throw new Error(await res.text());
+      await refresh();
+    } catch (e) {
+      setError(e?.message ?? "toggle failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const installed = status?.installed ?? false;
+  const enabled = status?.enabled ?? false;
+  const state = !installed ? "error" : enabled ? "done" : "warning";
+  const stateText = !installed ? "\u5C1A\u672A\u5B89\u88C5" : enabled ? "\u5DF2\u542F\u7528" : "\u5DF2\u7981\u7528";
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 760, display: "flex", flexDirection: "column", gap: 14 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 14,
+      padding: "14px 16px",
+      border: "1px solid var(--dsw-alias-border-l2)",
+      background: "var(--dsw-alias-bg-layer-3)",
+      borderRadius: 10
+    }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: {
+          width: 8,
+          height: 8,
+          borderRadius: 999,
+          flex: "none",
+          background: state === "done" ? "var(--dsw-alias-state-success-primary)" : state === "warning" ? "var(--dsw-alias-label-tertiary)" : "var(--dsw-alias-state-error-primary)"
+        } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 600, fontSize: 14 }, children: "ARTEX \u6267\u884C\u5C42" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" }, children: "ARTEX-CC 0.13.0 \xB7 \u6E17\u900F\u6D4B\u8BD5 MCP \u5DE5\u5177\uFF08mcp__artex__*\uFF09" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 13 }, children: stateText }),
+        installed && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              void toggle();
+            },
+            disabled: busy,
+            style: {
+              font: "inherit",
+              cursor: busy ? "not-allowed" : "pointer",
+              padding: "4px 12px",
+              borderRadius: 6,
+              border: "1px solid var(--dsw-alias-border-l2)",
+              background: enabled ? "transparent" : "var(--dsw-alias-state-business-primary)",
+              color: enabled ? "var(--dsw-alias-label-primary)" : "#fff"
+            },
+            children: enabled ? "\u7981\u7528\u6267\u884C\u5C42" : "\u542F\u7528\u6267\u884C\u5C42"
+          }
+        )
+      ] })
+    ] }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "var(--dsw-alias-state-error-primary)" }, children: [
+      "\u8BFB\u53D6 ARTEX \u72B6\u6001\u5931\u8D25\uFF1A",
+      error
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "var(--dsw-alias-label-tertiary)" }, children: "\u505C\u7528\u540E\uFF0C\u4E0B\u6B21\u91CD\u542F\u5E94\u7528\u8D77\u5C06\u4E0D\u518D\u6CE8\u518C mcp__artex__* \u5DE5\u5177\uFF1B\u5F53\u524D\u5DF2\u6CE8\u518C\u7684\u5DE5\u5177\u5728\u672C\u4F1A\u8BDD\u5185\u4ECD\u53EF\u8C03\u7528\u3002 \u66F4\u6539\u542F\u7528\u72B6\u6001\u540E\u9700\u8981\u91CD\u542F\u5E94\u7528\u624D\u5B8C\u5168\u751F\u6548\u3002" })
+  ] });
+}
 function apply(ctx) {
   installStyles();
   ctx.effect(() => ctx.locale.register(NS, {
@@ -1442,6 +1530,14 @@ function apply(ctx) {
     locale: NS,
     inject: () => ({})
   }, PentagiSection));
+  ctx.slots.inject("settings.section", () => ctx.slots.register({
+    name: "settings.section",
+    id: "artex",
+    order: 120,
+    label: () => "ARTEX",
+    locale: NS,
+    inject: () => ({})
+  }, ArtexSection));
   const registerToggle = (scope) => {
     const modelDirectories = typeof scope.get === "function" ? scope.get("modelDirectories") : void 0;
     scope.slots.inject("conversation.input.left", () => scope.slots.register({

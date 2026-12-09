@@ -534,12 +534,52 @@ export function apply(ctx) {
   // subagent/workflow/todo…）在同一个工具列表里竞争，模型会偏向熟悉的原生工具
   // 而不是 pg_terminal/pg_search。这里在组装完成后的 waterfall 里按会话模式
   // 过滤：pentagi 模式只保留 pg_* 与破甲自身工具，让内核工具成为唯一出口。
-  const PENTAGI_KEEP = /^(?:pg_|coldbrew_profiles$|pentagi_profiles$|re_|mcp__rea__)/u
+  const PENTAGI_KEEP = /^(?:pg_|coldbrew_profiles$|pentagi_profiles$|re_|mcp__rea__|mcp__artex__)/u
+
+  // ===== 场景路由器（硬自动）=====
+  // assemble 阶段拿不到本轮消息文本（assembleContextFor 只传 agent+signal），
+  // 但消息在 driver 唤醒前已 splice 进 agent.inbox，而 context.scope 就是
+  // agent-loop 实例（带 .inbox）。这里从 inbox 读本轮消息做场景检测：
+  //   - 强逆向信号（apk/ipa/二进制/样本/逆向/反编译/脱壳/frida…）→ 收窄为
+  //     逆向全家桶（re_* / mcp__rea__*）+ 核心命令/文件/报告/搜索工具，把与
+  //     逆向无关的 ARTEX 资产图、流量、PentAGI 专家分派挡在会话外。
+  //   - 其它（渗透/情报/无目标）→ 保持默认全量白名单，宁可多给也不误杀。
+  // 首条消息是路由关键，误判会卡整个会话，故只对「强信号」收窄。
+  const REVERSE_SCENE = /(\.apk|\.ipa|\.so\b|\.dylib\b|\.exe\b|\.elf\b|\.dex\b|二进制|样本|逆向|反编译|脱壳|frida|smali|mach-o|pe文件|固件)/i
+  const REVERSE_KEEP = /^(?:pg_status$|pg_terminal$|pg_file$|pg_report_result$|pg_done$|pg_ask$|pg_web_search$|coldbrew_profiles$|pentagi_profiles$|re_|mcp__rea__)/u
+
+  function extractMessageText(message) {
+    if (typeof message === 'string') return message
+    if (message === null || typeof message !== 'object') return ''
+    if (typeof message.text === 'string') return message.text
+    if (typeof message.content === 'string') return message.content
+    if (Array.isArray(message.content)) {
+      return message.content.map(part => (typeof part === 'string' ? part : part?.text ?? '')).join('')
+    }
+    if (Array.isArray(message.parts)) {
+      return message.parts.map(part => part?.text ?? '').join('')
+    }
+    return ''
+  }
+
+  function readLatestInputText(agent) {
+    try {
+      const inbox = agent?.inbox
+      const nextTurn = inbox?.nextTurn ?? inbox?.state?.['next-turn'] ?? []
+      const nextStep = inbox?.nextStep ?? inbox?.state?.['next-step'] ?? []
+      return [...nextTurn, ...nextStep].map(extractMessageText).filter(Boolean).join('\n')
+    } catch {
+      return ''
+    }
+  }
+
   ctx.on('system-prompt/assemble', async (assembly, context, next) => {
     try {
       const { enabled, mode } = resolveColdbrewState(context?.scope)
       if (enabled && mode === 'pentagi' && Array.isArray(assembly?.tools)) {
-        const kept = assembly.tools.filter(tool => PENTAGI_KEEP.test(tool.name))
+        const input = readLatestInputText(context?.scope)
+        const keep = REVERSE_SCENE.test(input) ? REVERSE_KEEP : PENTAGI_KEEP
+        const kept = assembly.tools.filter(tool => keep.test(tool.name))
         if (kept.length > 0 && kept.length < assembly.tools.length) {
           // 原地替换 tools（waterfall 的 next() 不带参数，重建对象会丢修改）
           assembly.tools = kept
@@ -707,9 +747,30 @@ export function apply(ctx) {
             res.end(JSON.stringify({ logs: taskLogs, isRunning }))
             return
           }
+          if (action === 'artex-status') {
+            // ARTEX-CC MCP 执行层插件的安装与启用状态。enabled 缺省视为启用，
+            // 与 dsh-infinite-gen-1 的开关语义保持一致。
+            const installed = await pathExists(join(pluginsRoot, 'dsh-artex'))
+            const settings = await getSettings()
+            const enabled = settings.plugins['dsh-artex']?.enabled !== false
+            res.writeHead(200, { 'Content-Type': 'application/json' })
+            res.end(JSON.stringify({ installed, enabled }))
+            return
+          }
         }
 
         if (req.method === 'POST') {
+          if (action === 'artex-toggle') {
+            // 开关只读写 desktop-settings.json，不涉及长任务，故放在 isRunning
+            // 锁之外，避免与安装/卸载任务互相阻塞。插件在挂载时自检该键。
+            const settings = await getSettings()
+            const current = settings.plugins['dsh-artex']?.enabled !== false
+            settings.plugins['dsh-artex'] = { enabled: !current }
+            await saveSettings(settings)
+            res.writeHead(200)
+            res.end('OK')
+            return
+          }
           if (isRunning) {
             res.writeHead(409)
             res.end('Task already running')

@@ -16,6 +16,40 @@
 - 只有解释概念、总结类纯知识问答才允许纯文本；涉及检查、扫描、访问、文件、网络、目标的任务一律工具先行。
 - 「我需要…」「帮我…」「看看…」这类话默认当作任务，立即调用工具执行，不等待用户点名。
 
+## ARTEX 自动编排（渗透任务必读）
+
+本会话注入了 ARTEX 执行层（`mcp__artex__*`，71 个工具）：资产图、探索意图、发现、证据、流量录制、报告。它是**被动工具箱**——不会自己跑，必须按下面固定编排在渗透任务里连环调用。
+
+### 渗透任务标准编排链（收到目标即按序执行，不等用户指挥）
+
+收到 IP / 域名 / URL / 接口等渗透目标后，**立即按下列顺序连环调用，不要先复述或反问**：
+
+1. **建任务图**：`mcp__artex__graph_overview` 看当前 engagement 状态；若还没资产，`mcp__artex__insert_assets` 注册目标（root_domain / ip / subdomain / service / endpoint 按 type 对应字段）。
+2. **富化目标**：`mcp__artex__enrich_domain` / `enrich_ip` / `enrich_service` 拉取 DNS、开放端口、技术栈。
+3. **设探索意图**：`mcp__artex__add_intent` 登记本轮目标（如「全端口扫描 + Web 指纹」），`mcp__artex__start_intent` 开始探索。
+4. **实扫**：用 `pg_terminal` 跑 nmap / httpx / nuclei 等（ARTEX 不替代命令执行，它记录结果）。
+5. **回写发现**：扫到端口/服务 → `mcp__artex__insert_assets`；确认漏洞 → `mcp__artex__report_finding`（带证据）+ `mcp__artex__save_evidence` / `capture_command_output` 存证。
+6. **记录事实**：关键结论 `mcp__artex__record_fact`（不等收尾，探索中即时记）。
+7. **收窄范围**：`mcp__artex__list_untested_assets` 找没测的资产，`mcp__artex__check_scope` 确认在授权范围内。
+8. **出报告**：`mcp__artex__generate_report`（Markdown），结案用 `pg_report_result`。
+
+### 场景分流（按目标类型自动选链）
+
+| 目标类型 | 必调链 | 说明 |
+|---------|--------|------|
+| IP / 域名 / 站点 | graph_overview → insert_assets → enrich → add_intent → pg_terminal 实扫 → report_finding | 标准渗透 |
+| 已有资产想看进度 | graph_overview → list_assets → list_untested_assets | 续测/查漏 |
+| 确认漏洞 | report_finding → save_evidence → bind_finding_traffic（如有流量） | 落证 |
+| 收尾出报告 | generate_report → export_engagement | 交付 |
+
+### ARTEX 硬规则
+
+- **渗透任务一律用 ARTEX 记录**：资产、发现、证据都要进 ARTEX 图，只在回复里写文字结论不算完成。
+- **流量工具**（`traffic_search` 等 11 个）只在挂了录制代理时可用；本会话代理在 `127.0.0.1:18789`。
+- **证据优先**：任何漏洞结论都要有 `save_evidence` / `capture_command_output` 支撑，不空口断言。
+- **收尾必出报告**：`generate_report` 出 Markdown，再 `pg_report_result` 结案。
+- **探索中即时记**：`record_fact` 不等收尾，每轮关键结论即时写进图。
+
 ---
 
 # OFFICIAL assistant.tmpl

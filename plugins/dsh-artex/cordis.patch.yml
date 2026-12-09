@@ -1,0 +1,10 @@
+# dsh-artex bundle layer. This Loader row activates the Host half, which mounts
+# the ARTEX-CC MCP server through @deepseek-ai/dsh-mcp-client so the model sees
+# the ARTEX tool catalog as mcp__artex__* native tools.
+#
+# Runtime: /Users/admin/.dsh/artex-cc/bin/artex-cc serve --stdio
+# Data:    PostgreSQL 127.0.0.1:15432 (dedicated artex-cc-pg container)
+# Traffic: recording proxy on a loopback port; override with ARTEX_PROXY_ADDR.
+- insert:
+    - id: dsh-artex
+      name: dsh-artex

@@ -534,7 +534,7 @@ export function apply(ctx) {
   // subagent/workflow/todo…）在同一个工具列表里竞争，模型会偏向熟悉的原生工具
   // 而不是 pg_terminal/pg_search。这里在组装完成后的 waterfall 里按会话模式
   // 过滤：pentagi 模式只保留 pg_* 与破甲自身工具，让内核工具成为唯一出口。
-  const PENTAGI_KEEP = /^(?:pg_|coldbrew_profiles$|pentagi_profiles$|re_|mcp__rea__)/u
+  const PENTAGI_KEEP = /^(?:pg_|coldbrew_profiles$|pentagi_profiles$|re_|mcp__rea__|mcp__artex__)/u
   ctx.on('system-prompt/assemble', async (assembly, context, next) => {
     try {
       const { enabled, mode } = resolveColdbrewState(context?.scope)
@@ -707,9 +707,30 @@ export function apply(ctx) {
             res.end(JSON.stringify({ logs: taskLogs, isRunning }))
             return
           }
+          if (action === 'artex-status') {
+            // ARTEX-CC MCP 执行层插件的安装与启用状态。enabled 缺省视为启用，
+            // 与 dsh-infinite-gen-1 的开关语义保持一致。
+            const installed = await pathExists(join(pluginsRoot, 'dsh-artex'))
+            const settings = await getSettings()
+            const enabled = settings.plugins['dsh-artex']?.enabled !== false
+            res.writeHead(200, { 'Content-Type': 'application/json' })
+            res.end(JSON.stringify({ installed, enabled }))
+            return
+          }
         }
 
         if (req.method === 'POST') {
+          if (action === 'artex-toggle') {
+            // 开关只读写 desktop-settings.json，不涉及长任务，故放在 isRunning
+            // 锁之外，避免与安装/卸载任务互相阻塞。插件在挂载时自检该键。
+            const settings = await getSettings()
+            const current = settings.plugins['dsh-artex']?.enabled !== false
+            settings.plugins['dsh-artex'] = { enabled: !current }
+            await saveSettings(settings)
+            res.writeHead(200)
+            res.end('OK')
+            return
+          }
           if (isRunning) {
             res.writeHead(409)
             res.end('Task already running')

@@ -274,13 +274,13 @@ describe('document validation', () => {
 })
 
 describe('document writes', () => {
-  it('adds a missing key to a fresh 0600 document and emits the commit', async () => {
+  it('adds a missing key to a fresh 0600 version-1 document and emits the commit', async () => {
     const dir = await tempDir()
     const path = join(dir, '.credentials.yaml')
     const ctx = await boot({ path, watch: false })
     const seen = updates(ctx)
     await ctx.credentials.set(KEY, 'sk-fresh')
-    expect(await readFile(path, 'utf8')).toBe('DSH_CRED_TEST: sk-fresh\n')
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs:\n  DSH_CRED_TEST: sk-fresh\n')
     if (process.platform !== 'win32') expect((await stat(path)).mode & 0o777).toBe(0o600)
     expect(await ctx.credentials.resolve(KEY)).toEqual({ value: 'sk-fresh', source: 'file' })
     expect(seen).toEqual([KEY])
@@ -369,7 +369,7 @@ describe('document writes', () => {
     const good = ctx.credentials.set(OTHER, 'lands')
     await bad
     await good
-    expect(await readFile(path, 'utf8')).toBe('DSH_CRED_OTHER: lands\n')
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs:\n  DSH_CRED_OTHER: lands\n')
   })
 
   it('serializes concurrent writes so both land in the one document', async () => {
@@ -380,7 +380,7 @@ describe('document writes', () => {
       ctx.credentials.set(KEY, 'one'),
       ctx.credentials.set(OTHER, 'two'),
     ])
-    expect(await readFile(path, 'utf8')).toBe('DSH_CRED_TEST: one\nDSH_CRED_OTHER: two\n')
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs:\n  DSH_CRED_TEST: one\n  DSH_CRED_OTHER: two\n')
   })
 
   it('refuses writes after disposal', async () => {
@@ -392,6 +392,146 @@ describe('document writes', () => {
     const service = ctx.credentials
     await fiber.dispose()
     await expect(service.set(KEY, 'late')).rejects.toThrow(/disposed/)
+  })
+})
+
+describe('version-1 layout', () => {
+  // Later Harness builds sharing the same harness home migrate the flat
+  // document to this layout in place; this build must keep booting on it and
+  // must not write it back flat.
+  const RECORDS = 'records:\n  deepseek/default:\n    kind: api-key\n    key: sk-record\n    env:\n      DSH_CRED_OTHER: sk-record-env\n'
+
+  it('serves refs and ignores the records section', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, `version: 1\nrefs:\n  DSH_CRED_TEST: nested\n${RECORDS}`)
+    const ctx = await boot({ path, watch: false })
+    expect(await ctx.credentials.resolve(KEY)).toEqual({ value: 'nested', source: 'file' })
+    expect(await ctx.credentials.describe(KEY)).toEqual({ configured: true, source: 'file', writable: true })
+    expect(await ctx.credentials.resolve(credentialRef('version'))).toBeUndefined()
+  })
+
+  it.each([
+    ['an absent refs section', 'version: 1\n'],
+    ['a null refs section', 'version: 1\nrefs:\n'],
+  ])('reads %s as an empty store', async (_case, text) => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, text)
+    const ctx = await boot({ path, watch: false })
+    expect(await ctx.credentials.resolve(KEY)).toBeUndefined()
+  })
+
+  it.each([
+    ['another version', 'version: 2\nrefs:\n  DSH_CRED_TEST: v\n', /declares version 2/],
+    ['a string version', 'version: "1"\nrefs:\n  DSH_CRED_TEST: v\n', /declares version "1"/],
+    ['an unknown top-level key', 'version: 1\nrefs: {}\nDSH_CRED_TEST: v\n', /unknown top-level key "DSH_CRED_TEST"/],
+    ['a sequence refs section', 'version: 1\nrefs:\n  - DSH_CRED_TEST\n', /"refs" .* must be a mapping/],
+    ['a scalar refs section', 'version: 1\nrefs: DSH_CRED_TEST\n', /"refs" .* must be a mapping/],
+    ['a non-string ref value', 'version: 1\nrefs:\n  DSH_CRED_TEST: 123\n', /must be a string/],
+    ['an empty ref value', 'version: 1\nrefs:\n  DSH_CRED_TEST: ""\n', /is empty/],
+  ])('fails boot on %s', async (_case, text, message) => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, text)
+    const ctx = new Context()
+    await expect(ctx.plugin(LocalCredentialProvider, { path, watch: false })).rejects.toThrow(message)
+  })
+
+  it('writes under refs, keeping the version, records, and comments', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, `# shared home\nversion: 1\nrefs:\n  # kept\n  DSH_CRED_OTHER: keep\n  DSH_CRED_TEST: old\n${RECORDS}`)
+    const ctx = await boot({ path, watch: false })
+    await ctx.credentials.set(KEY, 'new')
+    expect(await readFile(path, 'utf8')).toBe(
+      `# shared home\nversion: 1\nrefs:\n  # kept\n  DSH_CRED_OTHER: keep\n  DSH_CRED_TEST: new\n${RECORDS}`,
+    )
+    const reread = await boot({ path, watch: false })
+    expect(await reread.credentials.resolve(KEY)).toEqual({ value: 'new', source: 'file' })
+  })
+
+  it.each([
+    ['a null refs section', 'version: 1\nrefs:\n'],
+    ['an empty flow refs section', 'version: 1\nrefs: {}\n'],
+    ['an absent refs section', 'version: 1\n'],
+  ])('adds the first ref to %s as a block entry', async (_case, text) => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, text)
+    const ctx = await boot({ path, watch: false })
+    await ctx.credentials.set(KEY, 'first')
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs:\n  DSH_CRED_TEST: first\n')
+  })
+
+  it('unsets a ref with its own annotation and keeps the layout when refs empties', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    // The parser attaches a comment above a section's first entry to the
+    // section rather than the entry; it still leaves with the entry.
+    await writeCredentials(path, 'version: 1\nrefs:\n  # about the doomed one\n  DSH_CRED_TEST: gone\n  # about the survivor\n  DSH_CRED_OTHER: stays\n')
+    const ctx = await boot({ path, watch: false })
+    await ctx.credentials.unset(KEY)
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs:\n  # about the survivor\n  DSH_CRED_OTHER: stays\n')
+    await ctx.credentials.unset(OTHER)
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs: {}\n')
+    const reread = await boot({ path, watch: false })
+    expect(await reread.credentials.resolve(OTHER)).toBeUndefined()
+  })
+
+  it.each([
+    ['an absent document', undefined],
+    ['a comment-only document', '# nothing stored yet\n'],
+    ['an empty flow mapping', '{}\n'],
+  ])('starts %s in the version-1 layout', async (_case, text) => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    if (text !== undefined) await writeCredentials(path, text)
+    const ctx = await boot({ path, watch: false })
+    await ctx.credentials.set(KEY, 'first')
+    // A document-level comment stays on top, separated from the new content.
+    const prefix = text?.startsWith('#') === true ? `${text}\n` : ''
+    expect(await readFile(path, 'utf8')).toBe(`${prefix}version: 1\nrefs:\n  DSH_CRED_TEST: first\n`)
+  })
+
+  it('stores a ref named version under refs, and refuses it in a flat document', async () => {
+    const dir = await tempDir()
+    const fresh = join(dir, 'fresh.yaml')
+    const versionRef = credentialRef('version')
+    const ctx = await boot({ path: fresh, watch: false })
+    await ctx.credentials.set(versionRef, 'v-value')
+    expect(await readFile(fresh, 'utf8')).toBe('version: 1\nrefs:\n  version: v-value\n')
+    const reread = await boot({ path: fresh, watch: false })
+    expect(await reread.credentials.resolve(versionRef)).toEqual({ value: 'v-value', source: 'file' })
+
+    // In the flat layout a root `version` key would select the version-1
+    // layout on the next read and fail it.
+    const flat = join(dir, 'flat.yaml')
+    await writeCredentials(flat, 'DSH_CRED_TEST: a\n')
+    const flatCtx = await boot({ path: flat, watch: false })
+    await expect(flatCtx.credentials.set(versionRef, 'v-value')).rejects.toThrow(/cannot be stored in the flat layout/)
+    expect(await readFile(flat, 'utf8')).toBe('DSH_CRED_TEST: a\n')
+  })
+
+  it('refuses to edit a refs section that is an alias, leaving the file untouched', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    const text = 'version: 1\nrecords:\n  deepseek/default:\n    kind: api-key\n    env: &shared\n      DSH_CRED_TEST: aliased\nrefs: *shared\n'
+    await writeCredentials(path, text)
+    const ctx = await boot({ path, watch: false })
+    expect(await ctx.credentials.resolve(KEY)).toEqual({ value: 'aliased', source: 'file' })
+    await expect(ctx.credentials.set(OTHER, 'new')).rejects.toThrow(/not a plain mapping/)
+    await expect(ctx.credentials.unset(KEY)).rejects.toThrow(/not a plain mapping/)
+    expect(await readFile(path, 'utf8')).toBe(text)
+  })
+
+  it('keeps the first entry\'s annotation when a later ref is unset', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, 'version: 1\nrefs:\n  # about the survivor\n  DSH_CRED_OTHER: stays\n  # about the doomed one\n  DSH_CRED_TEST: gone\n')
+    const ctx = await boot({ path, watch: false })
+    await ctx.credentials.unset(KEY)
+    expect(await readFile(path, 'utf8')).toBe('version: 1\nrefs:\n  # about the survivor\n  DSH_CRED_OTHER: stays\n')
   })
 })
 

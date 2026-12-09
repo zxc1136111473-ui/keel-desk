@@ -11,7 +11,7 @@
   "dsh": {
     "client": {
       "platform": "web",
-      "inject": ["slots", "locale", "connection", "modelDirectories"],
+      "inject": ["slots", "locale"],
       "immediately": true
     }
   },

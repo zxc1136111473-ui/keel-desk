@@ -40,7 +40,7 @@ import z from '@deepseek-ai/schemastery'
 import { watch as chokidarWatch } from 'chokidar'
 import { mkdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { Document, parseDocument, type YAMLError } from 'yaml'
+import { Document, isMap, isScalar, parseDocument, type YAMLError } from 'yaml'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { canonicalizeWatchPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
@@ -140,13 +140,24 @@ function describeYamlError(error: YAMLError): string {
 }
 
 /**
- * Parse one credentials document into its entries. The document is a strict
- * mapping of {@link CredentialRef} to non-empty string: a non-mapping root, a
- * key that is not a POSIX identifier, a non-string value, and an empty string
- * are all rejected rather than skipped, because this file holds nothing but
- * credentials and a silently ignored entry reads as "the key I stored has no
- * effect". Duplicate keys surface as parser errors. An empty document is an
- * empty store.
+ * Top-level keys of the version-1 layout that later Harness builds write:
+ * `refs` holds the references this provider serves, and `records` is carried
+ * through edits untouched because this build has no reader for it.
+ */
+const VERSIONED_KEYS: ReadonlySet<string> = new Set(['version', 'refs', 'records'])
+
+/**
+ * Parse one credentials document into its entries. Two layouts are admitted:
+ * the flat layout, a mapping of {@link CredentialRef} to value at the root, and
+ * the version-1 layout (`version: 1`, the same mapping under `refs:`, and an
+ * optional `records:` section) that later Harness builds migrate a shared
+ * `$DSH_HOME` to. The presence of a root `version` key selects the layout. A
+ * non-mapping root or section, another version, an unknown top-level key in the
+ * version-1 layout, a key that is not a POSIX identifier, a non-string value,
+ * and an empty string are all rejected rather than skipped, because this file
+ * holds nothing but credentials and a silently ignored entry reads as "the key
+ * I stored has no effect". Duplicate keys surface as parser errors. An empty
+ * document is an empty store.
  * @param text - the document's text.
  * @param filename - absolute path, quoted in errors.
  * @returns the parsed entries, keyed by reference.
@@ -166,8 +177,31 @@ export function parseCredentialsDocument(text: string, filename: string): Map<st
   if (typeof root !== 'object' || root === null || Array.isArray(root)) {
     throw new TypeError(`credentials-local: ${filename} must be a mapping of credential reference to value`)
   }
+  const fields = root as Record<string, unknown>
+  if (!('version' in fields)) return parseRefs(fields, filename)
+  if (fields.version !== 1) {
+    throw new Error(`credentials-local: ${filename} declares version ${JSON.stringify(fields.version)}; this build reads the flat layout and version 1`)
+  }
+  for (const key of Object.keys(fields)) {
+    if (!VERSIONED_KEYS.has(key)) throw new Error(`credentials-local: unknown top-level key "${key}" in ${filename}`)
+  }
+  // An absent or null `refs:` is an empty section.
+  const refs = fields.refs ?? {}
+  if (typeof refs !== 'object' || Array.isArray(refs)) {
+    throw new TypeError(`credentials-local: "refs" in ${filename} must be a mapping of credential reference to value`)
+  }
+  return parseRefs(refs as Record<string, unknown>, filename)
+}
+
+/**
+ * Admit one mapping of credential reference to value.
+ * @param section - the root of a flat document or the `refs` section of a version-1 one.
+ * @param filename - absolute path, quoted in errors.
+ * @returns the parsed entries, keyed by reference.
+ */
+function parseRefs(section: Record<string, unknown>, filename: string): Map<string, string> {
   const entries = new Map<string, string>()
-  for (const [key, value] of Object.entries(root as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(section)) {
     // credentialRef throws on anything that is not a POSIX identifier, which
     // is exactly the constraint a stored reference must satisfy to be
     // addressable through the seam.
@@ -188,18 +222,54 @@ export function parseCredentialsDocument(text: string, filename: string): Map<st
 /**
  * Render the next document text with one reference set or deleted. Editing
  * the parsed document rather than rebuilding it keeps comments and the
- * formatting of every untouched entry; an absent document starts a fresh one.
+ * formatting of every untouched entry. A flat document with entries stays
+ * flat. An absent, empty, or comment-only document starts the version-1 layout,
+ * because a later build sharing the harness home rejects a flat document on
+ * live reload and only migrates it at boot. A version-1 document is edited
+ * under `refs` and keeps its layout.
  * @param text - the current document text, `undefined` while the file is absent.
  * @param ref - the reference to write.
  * @param value - the new value, or `undefined` to delete the key.
+ * @param filename - absolute path, quoted in errors.
  * @returns the text to persist.
+ * @throws when a flat document would gain a root `version` key, or when `refs` is not a plain mapping.
  */
-function renderDocument(text: string | undefined, ref: CredentialRef, value: string | undefined): string {
+function renderDocument(text: string | undefined, ref: CredentialRef, value: string | undefined, filename: string): string {
   // `text` only ever caches content that parsed successfully, so this re-parse
   // for the mutable comment-preserving tree cannot fail.
   const document = text === undefined ? new Document({}) : parseDocument(text)
-  if (value === undefined) document.deleteIn([ref])
-  else document.setIn([ref], value)
+  const root = document.contents
+  if (isMap(root) && root.items.length > 0 && !document.has('version')) {
+    // A root `version` key selects the version-1 layout on the next read.
+    if (ref === 'version') {
+      throw new Error(`credentials-local: "version" cannot be stored in the flat layout of ${filename}; nest the entries under \`refs:\` with \`version: 1\` first`)
+    }
+    if (value === undefined) document.deleteIn([ref])
+    else document.setIn([ref], value)
+    return document.toString()
+  }
+  if (isMap(root) && root.items.length === 0) root.flow = false
+  if (!document.has('version')) document.set('version', 1)
+  const refs = document.get('refs', true)
+  // An absent or null `refs:` gets a block map; an empty flow map `{}` turns
+  // block so the new entry renders one per line. Anything else that is not a
+  // map — an alias whose target `toJS` resolved on read — is refused rather
+  // than replaced, because replacing it would drop the entries it resolves to.
+  if (refs === undefined || (isScalar(refs) && refs.value === null)) {
+    document.set('refs', document.createNode({}))
+  } else if (!isMap(refs)) {
+    throw new Error(`credentials-local: "refs" in ${filename} is not a plain mapping (for example a YAML alias); edit the file by hand`)
+  } else if (value === undefined) {
+    // A comment block above a section's first entry annotates that entry, but
+    // the parser attaches it to the section's map; clearing it keeps the
+    // annotation from moving onto whichever entry becomes first.
+    const firstKey = refs.items[0]?.key
+    if (isScalar(firstKey) && firstKey.value === ref) refs.commentBefore = null
+  } else if (refs.items.length === 0) {
+    refs.flow = false
+  }
+  if (value === undefined) document.deleteIn(['refs', ref])
+  else document.setIn(['refs', ref], value)
   return document.toString()
 }
 
@@ -389,7 +459,7 @@ export class LocalCredentialProvider extends CredentialProvider {
         await this.reconcileFromDisk()
         const existing = this.values.get(ref)
         if (value === undefined && existing === undefined) return
-        const nextText = renderDocument(this.text, ref, value)
+        const nextText = renderDocument(this.text, ref, value, this.spec.filename)
         // 0600: a document holding secrets is never world-readable.
         await writeFileAtomic(this.spec.filename, nextText, { mode: 0o600, dirMode: 0o700 })
         this.text = nextText

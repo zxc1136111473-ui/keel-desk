@@ -210,16 +210,37 @@ fn home() -> PathBuf {
 fn read_api_key() -> Option<String> {
     let path = dsh_home().join(".credentials.yaml");
     let text = std::fs::read_to_string(path).ok()?;
+    credential_value(&text, "DEEPSEEK_API_KEY")
+}
+
+/// 凭据文档里 `name` 的值。两种布局都认：根上 `KEY: value` 的扁平布局，以及较新
+/// Harness 会就地迁移成的 version 1 布局（`version: 1`，条目在 `refs:` 下，块格式或流式
+/// `refs: { KEY: value, … }`，流式可能折成多行）；`records:` 段跳过。
+fn credential_value(text: &str, name: &str) -> Option<String> {
+    let mut section = "";
     for line in text.lines() {
-        let Some((key, value)) = line.split_once(':') else {
-            continue;
-        };
-        if key.trim() != "DEEPSEEK_API_KEY" {
+        if line.starts_with(|c: char| !c.is_whitespace() && c != '#') {
+            section = line.split(':').next().unwrap_or("").trim();
+        }
+        if section == "records" {
             continue;
         }
-        let value = value.trim().trim_matches(['"', '\'']).to_string();
-        if !value.is_empty() {
-            return Some(value);
+        // 流式映射里一行可能有多条，条目之间用 `,` 分隔、外面包着 `{ }`。
+        for entry in line.split([',', '{', '}']) {
+            let Some((key, value)) = entry.split_once(':') else {
+                continue;
+            };
+            if key.trim() != name {
+                continue;
+            }
+            let value = value.trim();
+            let value = match value.chars().next() {
+                Some(quote @ ('"' | '\'')) => value[1..].split(quote).next().unwrap_or(""),
+                _ => value.split(" #").next().unwrap_or("").trim(),
+            };
+            if !value.is_empty() {
+                return Some(value.to_string());
+            }
         }
     }
     None
@@ -568,5 +589,27 @@ mod tests {
         let utc = day_start_ms(None);
         assert_eq!(utc % 86_400_000, 0);
         assert!(utc <= now_ms());
+    }
+
+    #[test]
+    fn reads_the_api_key_from_every_credentials_layout() {
+        let long = format!("sk-{}", "b".repeat(64));
+        let wrapped = format!(
+            "version: 1\nrefs:\n  {{\n    DEEPSEEK_API_KEY: {long},\n    OTHER_KEY: sk-other\n  }}\n"
+        );
+        let cases = [
+            ("DEEPSEEK_API_KEY: sk-flat\n", Some("sk-flat")),
+            ("DEEPSEEK_API_KEY: \"sk-quoted\" # note\n", Some("sk-quoted")),
+            (
+                "version: 1\nrecords:\n  deepseek/default:\n    env:\n      DEEPSEEK_API_KEY: sk-record\nrefs:\n  DEEPSEEK_API_KEY: sk-block # note\n",
+                Some("sk-block"),
+            ),
+            ("version: 1\r\nrefs: { OTHER_KEY: x, DEEPSEEK_API_KEY: 'sk-flow' }\r\n", Some("sk-flow")),
+            (wrapped.as_str(), Some(long.as_str())),
+            ("version: 1\nrefs: {}\n", None),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(credential_value(text, "DEEPSEEK_API_KEY").as_deref(), expected, "{text}");
+        }
     }
 }

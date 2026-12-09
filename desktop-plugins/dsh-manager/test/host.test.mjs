@@ -8,6 +8,7 @@ import { apply, inject, enableArmorSession, matchProfileId, name, settingsFile, 
 import { REVERIFY_TOOLS, probeReverify, runReverifyTool, resolveHostPython } from '../src/reverify.mjs'
 import { runPentagiTool, buildSandboxDockerArgs, buildPersistentSandboxCreateArgs, wrapSandboxHostLoopback, SANDBOX_CONTAINER_NAME, flowFilesRestPath, KNOWLEDGE_SEARCH_GQL, SANDBOX_CAP_ADD, formatSpecialistDispatchInput, SPECIALIST_ROLES, generateFlowMarkdown, scraperPublicUrl, buildMultipart, jsonSafe, extractAssistantResult, extractAdviserAdvice, extractSpecialistResult, resolveKnowledgeIds, unwrapDuckDuckGoHref } from '../src/pentagi.mjs'
 import { applyLlmToEnvText, pickHarnessLlm } from '../src/pentagi-providers.mjs'
+import { parseHarnessCredentials } from '../src/harness-credentials.mjs'
 import { pentestImage, whichDocker, pentagiSandboxEnabled, pentagiDindEnabled, pentagiComposeEnv, dockerHost } from '../src/pentagi-runtime.mjs'
 
 /** 把 DSH_HOME 指到临时目录，避免测到仓库根 / 安装包里的桌面设置。 */
@@ -916,5 +917,22 @@ test('enableArmorSession writes coldbrew mode for CLI passphrase', () => {
     assert.equal(disk['session-cli-1'].mode, 'coldbrew')
   } finally {
     isolated.restore()
+  }
+})
+
+test('parseHarnessCredentials reads the flat and version-1 credential layouts', () => {
+  const long = (c) => `sk-${c.repeat(64)}`
+  const cases = [
+    ['flat', '# notes\nALPHA_API_KEY: sk-flat\nBETA_API_KEY: "sk-quoted"\n', { ALPHA_API_KEY: 'sk-flat', BETA_API_KEY: 'sk-quoted' }],
+    ['v1 block with records env', 'version: 1\nrefs:\n  # note\n  ALPHA_API_KEY: sk-ref # trailing\nrecords:\n  grok/default:\n    kind: api-key\n    env:\n      ALPHA_API_KEY: sk-record-env\n', { ALPHA_API_KEY: 'sk-ref' }],
+    ['v1 CRLF, records first', 'version: 1\r\nrecords: {}\r\nrefs:\r\n  ALPHA_API_KEY: \'sk-single\'\r\n', { ALPHA_API_KEY: 'sk-single' }],
+    ['v1 one-line flow', 'version: 1\nrefs: { ALPHA_API_KEY: sk-short }\n', { ALPHA_API_KEY: 'sk-short' }],
+    ['v1 wrapped flow', `version: 1\nrefs:\n  {\n    ALPHA_API_KEY: ${long('b')},\n    BETA_API_KEY: ${long('a')}\n  }\n`, { ALPHA_API_KEY: long('b'), BETA_API_KEY: long('a') }],
+    ['v1 flow with quoted punctuation', 'version: 1\nrefs: { Q_KEY: "has, comma: and #hash", S_KEY: it\'s }\n', { Q_KEY: 'has, comma: and #hash', S_KEY: "it's" }],
+    ['v1 empty refs', 'version: 1\nrefs: {}\n', {}],
+    ['v1 without refs', 'version: 1\n', {}],
+  ]
+  for (const [label, text, expected] of cases) {
+    assert.deepEqual(parseHarnessCredentials(text), expected, label)
   }
 })

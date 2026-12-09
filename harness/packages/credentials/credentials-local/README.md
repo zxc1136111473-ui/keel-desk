@@ -35,7 +35,16 @@ DEEPSEEK_API_KEY: sk-…
 OPENAI_API_KEY: sk-…
 ```
 
-The document holds credentials only, so every deviation is a rejection rather than a skipped entry — a silently ignored key would read as "the secret I stored has no effect". A non-mapping root, a key that is not a POSIX identifier, a non-string value, an empty string, a duplicate key, and malformed YAML all fail: loud at boot, and warn-and-keep-the-last-good-snapshot on a live reload. There is no `version` field and no wrapper level; the format is the mapping.
+Later Harness builds sharing the same harness home migrate this flat layout in place to version 1, which nests the same mapping under `refs:` beside a `records:` section. A root `version` key selects that layout; the provider serves `refs`, ignores `records`, and writes back under `refs` without changing the layout, so both builds keep reading the file. An absent, empty, or comment-only document is started in this layout, because the later builds only migrate a flat document at boot and reject one that appears during a live reload:
+
+```yaml
+version: 1
+refs:
+  DEEPSEEK_API_KEY: sk-…
+records: …
+```
+
+The document holds credentials only, so every deviation is a rejection rather than a skipped entry — a silently ignored key would read as "the secret I stored has no effect". A non-mapping root or `refs` section, a key that is not a POSIX identifier, a non-string value, an empty string, a duplicate key, a `version` other than `1`, a version-1 top-level key other than `version`, `refs`, and `records`, and malformed YAML all fail: loud at boot, and warn-and-keep-the-last-good-snapshot on a live reload. A flat document with entries stays flat on write, and refuses a reference named `version`, which would read back as the layout marker. A `refs` section that is not a plain mapping, such as a YAML alias, is refused on write rather than replaced.
 
 Writes patch the parsed document rather than rebuilding it, so comments and the formatting of every untouched entry survive. A comment directly above an entry is that entry's annotation and is removed with it. Every write first re-reads the document under the cross-process writer lock of [`dsh-atomic-write`](../../util/atomic-write/README.md) and publishes anything it had not observed, then commits atomically with mode `0600` under an owner-only (`0700`) directory — so a concurrent writer or an external edit inside the watcher's debounce window is folded in rather than overwritten. An on-disk document that no longer parses fails the write instead of overwriting content the provider could not understand.
 

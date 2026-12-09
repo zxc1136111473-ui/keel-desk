@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pipeline } from 'node:stream/promises'
+import { readHarnessCredentials } from './harness-credentials.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -234,17 +235,6 @@ function absorbSetCookie(jar, response) {
   }
 }
 
-function readCredentials(env = process.env) {
-  const file = join(userHome(env), '.credentials.yaml')
-  if (!existsSync(file)) return {}
-  const out = {}
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+):\s*(.+)\s*$/)
-    if (m) out[m[1]] = m[2].trim()
-  }
-  return out
-}
-
 function colimaSock() {
   return join(homedir(), '.colima/default/docker.sock')
 }
@@ -253,7 +243,7 @@ function ensureEnvFile(root, env = process.env) {
   const dest = join(root, '.env')
   const example = join(root, '.env.example')
   if (!existsSync(dest) && existsSync(example)) copyFileSync(example, dest)
-  const creds = readCredentials(env)
+  const creds = readHarnessCredentials(userHome(env))
   const deepseek = creds.DEEPSEEK_API_KEY || env.DEEPSEEK_API_KEY || ''
   let text = existsSync(dest) ? readFileSync(dest, 'utf8') : ''
   const set = (key, value) => {

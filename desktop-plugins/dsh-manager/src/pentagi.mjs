@@ -1176,7 +1176,7 @@ export function unwrapDuckDuckGoHref(href) {
   return href
 }
 
-async function duckduckgo(query, maxResults = 5) {
+export async function duckduckgo(query, maxResults = 5) {
   const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`
   const page = await httpGet(url)
   if (!page.ok) return { ok: false, error: `duckduckgo HTTP ${page.status}`, status: page.status }

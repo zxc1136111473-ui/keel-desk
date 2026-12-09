@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readHarnessCredentials } from './harness-credentials.mjs'
 
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -11,17 +12,6 @@ function userHome(env = process.env) {
   const configured = String(env.DSH_HOME ?? '').trim()
   if (configured) return resolve(configured)
   return join(homedir(), '.dsh')
-}
-
-function readCredentials(env = process.env) {
-  const file = join(userHome(env), '.credentials.yaml')
-  if (!existsSync(file)) return {}
-  const out = {}
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+):\s*(.+)\s*$/)
-    if (m) out[m[1]] = m[2].trim().replace(/^['"]|['"]$/g, '')
-  }
-  return out
 }
 
 function parseHarnessProviders(text) {
@@ -80,7 +70,7 @@ function parseHarnessProviders(text) {
 export function listHarnessLlmProviders(env = process.env) {
   const settingsFile = join(userHome(env), 'settings.yaml')
   const text = existsSync(settingsFile) ? readFileSync(settingsFile, 'utf8') : ''
-  const creds = readCredentials(env)
+  const creds = readHarnessCredentials(userHome(env))
   const parsed = parseHarnessProviders(text)
   const defaultMatch = text.match(/agent-default-model:[\s\S]*?provider:\s*(\S+)/)
   const defaultProvider = defaultMatch ? defaultMatch[1] : ''
